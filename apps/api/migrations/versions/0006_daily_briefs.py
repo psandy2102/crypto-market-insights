@@ -1,15 +1,15 @@
 """Persist append-only daily Coin of the Day and No Trade briefs.
 
-Revision ID: 0005_daily_briefs
-Revises: 0004_news_ingestion
+Revision ID: 0006_daily_briefs
+Revises: 0005_llm_summaries
 """
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-revision = "0005_daily_briefs"
-down_revision = "0004_news_ingestion"
+revision = "0006_daily_briefs"
+down_revision = "0005_llm_summaries"
 branch_labels = None
 depends_on = None
 
