@@ -1,6 +1,6 @@
 """FastAPI application entry point."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
@@ -8,13 +8,16 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from crypto_market_insights.brief_storage import BriefRepository
 from crypto_market_insights.candle_ingestion import (
     CandleIngestionError,
     CandleIngestionService,
 )
 from crypto_market_insights.candle_storage import CandleRepository
 from crypto_market_insights.config import get_settings
+from crypto_market_insights.daily_briefs import DailyBrief, DailyBriefInput
 from crypto_market_insights.dependencies import (
+    get_brief_repository,
     get_candle_repository,
     get_llm_summary_service,
     get_news_repository,
@@ -481,6 +484,43 @@ def generate_grounded_summary(
         raise HTTPException(status_code=422, detail=str(error)) from error
     except SummaryProviderError as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
+
+
+@app.post("/api/v1/briefs/publish", response_model=DailyBrief)
+def publish_daily_brief(
+    brief: DailyBriefInput,
+    repository: Annotated[BriefRepository, Depends(get_brief_repository)],
+) -> dict[str, Any]:
+    """Publish one immutable daily brief for an asset and UTC as-of date."""
+    try:
+        brief_id = repository.publish(brief)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    stored = repository.get_by_id(brief_id)
+    if stored is None:
+        raise HTTPException(status_code=500, detail="Published brief could not be reread.")
+    stored.pop("brief_date", None)
+    return stored
+
+
+@app.get("/api/v1/briefs/latest", response_model=dict[str, Any])
+def get_latest_daily_brief(
+    repository: Annotated[BriefRepository, Depends(get_brief_repository)],
+) -> dict[str, Any]:
+    """Return the latest persisted daily brief."""
+    result = repository.get_latest()
+    if result is None:
+        raise HTTPException(status_code=404, detail="No daily brief is available.")
+    return result
+
+
+@app.get("/api/v1/briefs/{brief_date}", response_model=list[dict[str, Any]])
+def get_daily_briefs_for_date(
+    brief_date: date,
+    repository: Annotated[BriefRepository, Depends(get_brief_repository)],
+) -> list[dict[str, Any]]:
+    """Return immutable briefs published for one UTC calendar date."""
+    return repository.get_by_date(brief_date)
 
 
 def _to_utc(value: datetime) -> datetime:
