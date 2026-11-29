@@ -309,6 +309,23 @@ Validated results retain model identity, prompt version, generation parameters, 
 and deterministic features in PostgreSQL. This is an explanation aid, not an authoritative
 calculation or a trading recommendation.
 
+### Daily briefs and conditional trade setups
+
+The API can publish one immutable Coin of the Day or No Trade brief per asset and UTC calendar
+date. `POST /api/v1/briefs/publish` accepts a versioned brief with venue, market pair, `as_of`,
+directional bias, thesis, assumptions, input snapshot, optional universe/risk references, optional
+model/prompt references, and an optional conditional trade setup. `GET /api/v1/briefs/latest`
+returns the newest publication; `GET /api/v1/briefs/{date}` returns all briefs for a UTC date.
+
+A setup contains a positive entry zone, explicit trigger conditions, stop/invalidation price and
+reason, target levels, fee/slippage assumptions, gross and post-cost reward/risk estimates, and
+expiry. Entry is conditional: it is not an unconditional buy instruction. The generator suppresses
+plans after stale data, material moves, key-level breaks, important news, unresolved severe events,
+or insufficient evidence and returns an explicit `NO_TRADE` brief without a setup.
+
+Brief persistence is append-only. Republishing the same asset on the same UTC date is rejected;
+new days or recalculation states create new snapshots rather than overwriting publication history.
+
 ### Risk gates and No Trade
 
 The `crypto_market_insights.risk_gates.RiskGateEvaluator` returns a first-class `TRADE` or

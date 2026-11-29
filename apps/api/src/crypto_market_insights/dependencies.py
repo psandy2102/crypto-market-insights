@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from crypto_market_insights.brief_storage import BriefRepository
 from crypto_market_insights.candle_storage import CandleRepository, create_database_engine
 from crypto_market_insights.config import get_settings
 from crypto_market_insights.llm_storage import LlmSummaryRepository
@@ -59,3 +60,10 @@ def get_llm_summary_service() -> GroundedSummaryService:
         model=settings.ollama_model,
         generation_parameters=parameters,
     )
+
+
+@lru_cache
+def get_brief_repository() -> BriefRepository:
+    """Return the process-wide immutable daily-brief repository."""
+    settings = get_settings()
+    return BriefRepository(create_database_engine(settings.database_url))
