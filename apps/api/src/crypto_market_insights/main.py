@@ -101,6 +101,24 @@ class CandleFreshnessResponse(BaseModel):
     candle_count: int
 
 
+class StoredCandleResponse(BaseModel):
+    venue: str
+    venue_pair: str
+    base_symbol: str
+    quote_symbol: str
+    interval: str
+    open_time: datetime
+    close_time: datetime
+    open: Decimal
+    high: Decimal
+    low: Decimal
+    close: Decimal
+    volume: Decimal
+    is_complete: bool
+    source_timestamp: datetime
+    retrieved_at: datetime
+
+
 class FailedIngestionResponse(BaseModel):
     id: UUID
     venue: str
@@ -338,6 +356,26 @@ def get_data_health(
             for row in result["recent_failed_runs"]
         ],
     }
+
+
+@app.get("/api/v1/candles", response_model=list[StoredCandleResponse])
+def get_stored_candles(
+    repository: Annotated[CandleRepository, Depends(get_candle_repository)],
+    venue: str,
+    venue_pair: str,
+    interval: str,
+    limit: int = 300,
+) -> list[dict[str, Any]]:
+    """Return persisted candles for one exact venue pair and interval."""
+    try:
+        return repository.get_candles(
+            venue=venue,
+            venue_pair=venue_pair,
+            interval=interval,
+            limit=limit,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @app.get("/api/v1/universe/latest", response_model=LatestUniverseResponse)

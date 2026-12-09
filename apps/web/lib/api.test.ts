@@ -1,0 +1,48 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiClient } from "./api";
+
+describe("dashboard API client", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("requests stored candles with an exact venue, pair, interval, and bounded limit", async () => {
+    const candle = {
+      venue: "kraken",
+      venue_pair: "XBT/USD",
+      base_symbol: "BTC",
+      quote_symbol: "USD",
+      interval: "1h",
+      open_time: "2026-12-08T17:00:00Z",
+      close_time: "2026-12-08T18:00:00Z",
+      open: "90000",
+      high: "91000",
+      low: "89500",
+      close: "90500",
+      volume: "12.5",
+      is_complete: true,
+      source_timestamp: "2026-12-08T18:00:00Z",
+      retrieved_at: "2026-12-08T18:01:00Z",
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [candle],
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(apiClient.getCandles("kraken", "XBT/USD", "1h", 120)).resolves.toEqual([candle]);
+
+    const requestUrl = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(requestUrl.pathname).toBe("/api/v1/candles");
+    expect(requestUrl.searchParams.get("venue")).toBe("kraken");
+    expect(requestUrl.searchParams.get("venue_pair")).toBe("XBT/USD");
+    expect(requestUrl.searchParams.get("interval")).toBe("1h");
+    expect(requestUrl.searchParams.get("limit")).toBe("120");
+  });
+
+  it("keeps a missing published brief as an explicit unavailable result", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ status: 404, ok: false }));
+
+    await expect(apiClient.getLatestBrief()).rejects.toThrow("No daily brief has been published.");
+  });
+});

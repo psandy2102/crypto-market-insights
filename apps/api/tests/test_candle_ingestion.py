@@ -269,6 +269,63 @@ def test_data_health_endpoint_returns_freshness_and_failed_runs() -> None:
     assert body["recent_failed_runs"][0]["error_message"] == "temporary provider failure"
 
 
+def test_candles_endpoint_returns_requested_pair_in_chronological_order() -> None:
+    repository, engine = make_repository()
+    service = CandleIngestionService(
+        repository,
+        clock=lambda: START + timedelta(hours=4),
+    )
+    service.ingest(
+        FixtureProvider(
+            [
+                make_candle(
+                    start=START + timedelta(hours=2),
+                    close="102",
+                    high="103",
+                ),
+                make_candle(start=START, close="100"),
+                make_candle(start=START + timedelta(hours=1), close="101"),
+            ]
+        ),
+        base_symbol="BTC",
+        quote_symbol="USD",
+        interval="1h",
+    )
+    app.dependency_overrides[get_candle_repository] = lambda: repository
+    try:
+        response = TestClient(app).get(
+            "/api/v1/candles",
+            params={
+                "venue": "kraken",
+                "venue_pair": "XBT/USD",
+                "interval": "1h",
+                "limit": 2,
+            },
+        )
+        invalid_limit = TestClient(app).get(
+            "/api/v1/candles",
+            params={
+                "venue": "kraken",
+                "venue_pair": "XBT/USD",
+                "interval": "1h",
+                "limit": 1001,
+            },
+        )
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+    assert response.status_code == 200
+    candles_response = response.json()
+    assert len(candles_response) == 2
+    assert [item["open"] for item in candles_response] == [
+        "101.000000000000000000",
+        "102.000000000000000000",
+    ]
+    assert all(item["venue_pair"] == "XBT/USD" for item in candles_response)
+    assert invalid_limit.status_code == 422
+
+
 def test_ingestion_endpoint_fetches_and_persists_configured_pair(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

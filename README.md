@@ -326,6 +326,14 @@ or insufficient evidence and returns an explicit `NO_TRADE` brief without a setu
 Brief persistence is append-only. Republishing the same asset on the same UTC date is rejected;
 new days or recalculation states create new snapshots rather than overwriting publication history.
 
+### Dashboard data and candle chart
+
+The overview reads the latest brief, matching universe score breakdown, stored candles, candle
+provider health, recent failed ingestion runs, and RSS feed health. It shows values from persisted
+API responses only; missing brief, candle, freshness, score, or provider data remain visibly
+unavailable. The candle chart uses `GET /api/v1/candles?venue=...&venue_pair=...&interval=...`
+and overlays published setup entry, invalidation, and target levels without recalculating prices.
+
 ### Risk gates and No Trade
 
 The `crypto_market_insights.risk_gates.RiskGateEvaluator` returns a first-class `TRADE` or
