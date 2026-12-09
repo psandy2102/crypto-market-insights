@@ -53,11 +53,128 @@ export type NewsHealthResponse = {
   recent_runs: unknown[];
 };
 
+export type Candle = {
+  venue: string;
+  venue_pair: string;
+  base_symbol: string;
+  quote_symbol: string;
+  interval: string;
+  open_time: string;
+  close_time: string;
+  open: string;
+  high: string;
+  low: string;
+  close: string;
+  volume: string;
+  is_complete: boolean;
+  source_timestamp: string;
+  retrieved_at: string;
+};
+
+export type BriefSetup = {
+  venue: string;
+  market_pair: string;
+  as_of: string;
+  bias: "long" | "short" | "neutral";
+  entry_zone: { low: string; high: string; trigger: string[] };
+  invalidation: { price: string; reason: string };
+  targets: { price: string; reason: string }[];
+  fee_bps: string;
+  slippage_bps: string;
+  gross_reward_risk: string;
+  post_cost_reward_risk: string;
+  assumptions: string[];
+  expires_at: string;
+};
+
+export type DailyBrief = {
+  id: string;
+  brief_date: string;
+  asset_id: string;
+  asset_symbol: string;
+  venue: string;
+  market_pair: string;
+  as_of: string;
+  published_at: string;
+  outcome: "COIN_OF_THE_DAY" | "NO_TRADE";
+  bias: "long" | "short" | "neutral";
+  thesis: string;
+  setup: BriefSetup | null;
+  suppression_reasons: string[];
+  input_snapshot: Record<string, unknown>;
+  universe_run_id: string | null;
+  risk_decision_id: string | null;
+  strategy_version: string;
+  model_identity: string | null;
+  prompt_version: string | null;
+};
+
+export type DataHealthResponse = {
+  providers: {
+    venue: string;
+    status: string;
+    last_attempt_at: string;
+    last_success_at: string | null;
+    last_error: string | null;
+    last_run_id: string;
+  }[];
+  freshness: {
+    venue: string;
+    venue_pair: string;
+    interval: string;
+    latest_close_time: string;
+    last_retrieved_at: string;
+    candle_count: number;
+  }[];
+  recent_failed_runs: {
+    id: string;
+    venue: string;
+    venue_pair: string;
+    interval: string;
+    started_at: string;
+    error_message: string | null;
+    diagnostics: { code: string; severity: string; message: string }[];
+  }[];
+};
+
+export type UniverseResponse = {
+  run: {
+    evaluated_at: string;
+    venue: string;
+    no_trade: boolean;
+  };
+  candidates: {
+    provider_asset_id: string;
+    canonical_asset_id: string;
+    symbol: string;
+    name: string;
+    venue_pair: string | null;
+    selected: boolean;
+    selection_rank: number | null;
+    exclusion_reasons: string[];
+  }[];
+  rankings: {
+    provider_asset_id: string;
+    canonical_asset_id: string;
+    symbol: string;
+    venue_pair: string;
+    strategy_version: string;
+    component_scores: Record<string, number> | null;
+    total_score: number | null;
+    rank: number | null;
+    gate_failures: string[];
+  }[];
+};
+
 export type ApiClient = {
   getHealth: () => Promise<ApiHealth>;
+  getLatestBrief: () => Promise<DailyBrief>;
   getLatestRiskDecision: (candidateAssetId?: string) => Promise<LatestRiskDecisionResponse>;
   getNewsArticles: (limit?: number) => Promise<NewsArticle[]>;
   getNewsHealth: () => Promise<NewsHealthResponse>;
+  getDataHealth: () => Promise<DataHealthResponse>;
+  getLatestUniverse: (venue?: string) => Promise<UniverseResponse>;
+  getCandles: (venue: string, venuePair: string, interval: string, limit?: number) => Promise<Candle[]>;
 };
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -92,8 +209,16 @@ async function getLatestRiskDecision(
   return response.json() as Promise<LatestRiskDecisionResponse>;
 }
 
+async function getLatestBrief(): Promise<DailyBrief> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/briefs/latest`);
+  if (response.status === 404) throw new Error("No daily brief has been published.");
+  if (!response.ok) throw new Error(`Daily brief request failed with status ${response.status}`);
+  return response.json() as Promise<DailyBrief>;
+}
+
 export const apiClient: ApiClient = {
   getHealth,
+  getLatestBrief,
   getLatestRiskDecision,
   getNewsArticles: async (limit = 50) => {
     const response = await fetch(`${apiBaseUrl}/api/v1/news/articles?limit=${limit}`);
@@ -104,5 +229,23 @@ export const apiClient: ApiClient = {
     const response = await fetch(`${apiBaseUrl}/api/v1/news/health`);
     if (!response.ok) throw new Error(`News health request failed with status ${response.status}`);
     return response.json() as Promise<NewsHealthResponse>;
+  },
+  getDataHealth: async () => {
+    const response = await fetch(`${apiBaseUrl}/api/v1/data-health`);
+    if (!response.ok) throw new Error(`Data health request failed with status ${response.status}`);
+    return response.json() as Promise<DataHealthResponse>;
+  },
+  getLatestUniverse: async (venue) => {
+    const query = venue ? `?venue=${encodeURIComponent(venue)}` : "";
+    const response = await fetch(`${apiBaseUrl}/api/v1/universe/latest${query}`);
+    if (response.status === 404) throw new Error("No universe snapshot is available.");
+    if (!response.ok) throw new Error(`Universe request failed with status ${response.status}`);
+    return response.json() as Promise<UniverseResponse>;
+  },
+  getCandles: async (venue, venuePair, interval, limit = 180) => {
+    const params = new URLSearchParams({ venue, venue_pair: venuePair, interval, limit: String(limit) });
+    const response = await fetch(`${apiBaseUrl}/api/v1/candles?${params.toString()}`);
+    if (!response.ok) throw new Error(`Candles request failed with status ${response.status}`);
+    return response.json() as Promise<Candle[]>;
   },
 };

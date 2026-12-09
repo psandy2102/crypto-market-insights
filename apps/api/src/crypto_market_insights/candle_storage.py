@@ -305,6 +305,34 @@ class CandleRepository:
             "recent_failed_runs": failures,
         }
 
+    def get_candles(
+        self,
+        *,
+        venue: str,
+        venue_pair: str,
+        interval: str,
+        limit: int = 300,
+    ) -> list[dict[str, Any]]:
+        """Return the newest stored OHLCV bars in chronological order."""
+        if limit < 1 or limit > 1000:
+            raise ValueError("limit must be between 1 and 1000.")
+        with self._engine.connect() as connection:
+            rows = (
+                connection.execute(
+                    select(candles)
+                    .where(
+                        candles.c.venue == venue.strip().lower(),
+                        candles.c.venue_pair == venue_pair.strip(),
+                        candles.c.interval == interval.strip(),
+                    )
+                    .order_by(candles.c.open_time.desc())
+                    .limit(limit)
+                )
+                .mappings()
+                .all()
+            )
+        return [_normalize_candle_row(dict(row)) for row in reversed(rows)]
+
     @staticmethod
     def _upsert_candle(connection: Any, record: dict[str, Any]) -> None:
         dialect_name = connection.dialect.name
@@ -376,3 +404,16 @@ def create_database_engine(database_url: str) -> Engine:
             poolclass=StaticPool,
         )
     return create_engine(normalized_url, pool_pre_ping=True)
+
+
+def _normalize_candle_row(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        key: (
+            value.replace(tzinfo=UTC)
+            if isinstance(value, datetime) and value.tzinfo is None
+            else value.astimezone(UTC)
+            if isinstance(value, datetime)
+            else value
+        )
+        for key, value in row.items()
+    }
