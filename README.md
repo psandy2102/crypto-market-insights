@@ -326,6 +326,31 @@ or insufficient evidence and returns an explicit `NO_TRADE` brief without a setu
 Brief persistence is append-only. Republishing the same asset on the same UTC date is rejected;
 new days or recalculation states create new snapshots rather than overwriting publication history.
 
+### Multi-horizon scenario outlooks
+
+`POST /api/v1/outlooks/generate` accepts an asset's current price, per-day standard deviation of
+daily log returns (not annualized), optional local and BTC directional scores from -1 to 1, and
+separately sourced evidence for `1w`, `1m`, and `1y`. Each horizon requires at least two fresh
+evidence records with distinct source references and kinds, a horizon-specific evidence type,
+an invalidation condition, and an uncertainty description. Weekly evidence uses technical,
+volatility, event, or broad-market drivers; monthly evidence uses trend, catalyst, supply, event,
+or broad-market drivers; yearly evidence uses adoption, supply, macro, or broad-market drivers.
+Evidence and market-data freshness limits are 3, 14, and 90 days respectively.
+
+The generator scales daily log-return volatility by the square root of the horizon's 7, 30, or
+365 days. Directional scores shift the band center using declining local-trend weights and
+increasing broad-market weights; BTC volatility is not added to asset volatility. Bull, base, and
+bear outcomes are price and return ranges built from fixed volatility bands, not probabilities,
+guaranteed forecasts, or single-price targets. Price bounds are rounded outward to approximately
+three significant digits. Unsupported horizons are still persisted with `INSUFFICIENT_EVIDENCE`,
+reasons, qualifying evidence, and no fabricated ranges.
+
+The request's evidence and directional scores are supplied by the caller; this endpoint does not
+infer missing catalysts or scores. `GET /api/v1/outlooks/latest` returns the latest generated
+outlook, optionally filtered with `asset_id`. The `/outlook` page displays the latest persisted
+result with each horizon's evidence, BTC context, assumptions, invalidation, uncertainty, and
+explicit insufficient-evidence state.
+
 ### Dashboard data and candle chart
 
 The overview reads the latest brief, matching universe score breakdown, stored candles, candle

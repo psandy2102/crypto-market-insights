@@ -26,6 +26,7 @@ def test_candle_ingestion_migration_renders_constraints() -> None:
         "CREATE TABLE news_feed_health",
         "CREATE TABLE news_articles",
         "CREATE TABLE news_article_sources",
+        "CREATE TABLE scenario_outlooks",
         "risk_decisions_outcome_check",
         "risk_decisions_consistency_check",
         "asset_types JSONB NOT NULL",
@@ -34,6 +35,7 @@ def test_candle_ingestion_migration_renders_constraints() -> None:
         "ranking_strategy_version",
         "effective_from",
         "effective_to",
+        "scenario_outlooks_asset_generated_idx",
         "candles_unique_key",
         "CREATE UNIQUE INDEX candles_unique_key ON candles "
         "(venue, venue_pair, interval, open_time)",

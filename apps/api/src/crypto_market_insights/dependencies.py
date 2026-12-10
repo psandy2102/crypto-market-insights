@@ -12,6 +12,7 @@ from crypto_market_insights.llm_summaries import (
 )
 from crypto_market_insights.news_storage import NewsRepository
 from crypto_market_insights.risk_storage import RiskDecisionRepository
+from crypto_market_insights.scenario_storage import ScenarioOutlookRepository
 from crypto_market_insights.universe_storage import UniverseRepository
 
 
@@ -67,3 +68,10 @@ def get_brief_repository() -> BriefRepository:
     """Return the process-wide immutable daily-brief repository."""
     settings = get_settings()
     return BriefRepository(create_database_engine(settings.database_url))
+
+
+@lru_cache
+def get_scenario_outlook_repository() -> ScenarioOutlookRepository:
+    """Return the process-wide scenario-outlook repository."""
+    settings = get_settings()
+    return ScenarioOutlookRepository(create_database_engine(settings.database_url))
