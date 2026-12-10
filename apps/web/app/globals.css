@@ -917,9 +917,185 @@ h2 {
   padding: 5px 2px 15px;
 }
 
+.outlook-page {
+  margin: 0 auto;
+  max-width: 1440px;
+  padding: 48px 56px 64px;
+}
+
+.outlook-page > h1 {
+  margin-bottom: 14px;
+}
+
+.outlook-page > .text-link {
+  display: inline-block;
+  margin-top: 24px;
+}
+
+.outlook-summary,
+.outlook-horizon-heading {
+  align-items: flex-start;
+  display: flex;
+  justify-content: space-between;
+}
+
+.outlook-summary {
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+  margin: 32px 0 18px;
+  padding-bottom: 16px;
+}
+
+.outlook-summary h2,
+.outlook-horizon-heading h2 {
+  margin: 0;
+}
+
+.outlook-horizon-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.outlook-horizon-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+
+.outlook-status {
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 11px;
+}
+
+.outlook-status.available {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.outlook-status.insufficient {
+  background: #fff1df;
+  color: #825416;
+}
+
+.outlook-uncertainty-treatment,
+.outlook-market-context {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 16px 0;
+}
+
+.outlook-scenario-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+.outlook-scenario {
+  background: #f7faf7;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.outlook-scenario h3,
+.outlook-evidence h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.outlook-range {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.outlook-return {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+
+.outlook-details {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.outlook-details dt {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.outlook-details dd,
+.outlook-details ul,
+.outlook-evidence ul,
+.outlook-empty-state ul {
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 0;
+  padding-left: 17px;
+}
+
+.outlook-details dd {
+  padding-left: 0;
+}
+
+.outlook-evidence {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+
+.outlook-evidence li {
+  margin: 8px 0;
+}
+
+.outlook-source {
+  color: var(--muted);
+  display: block;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.outlook-empty-state,
+.outlook-message {
+  background: #fff7eb;
+  border-radius: 8px;
+  color: #825416;
+  line-height: 1.6;
+  margin: 16px 0;
+  padding: 16px;
+}
+
+.outlook-empty-state ul {
+  margin-top: 8px;
+}
+
+.outlook-message.error-state {
+  background: #fff5f3;
+  color: #8e3f39;
+}
+
 @media (max-width: 1000px) {
   .card-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .outlook-scenario-grid {
+    grid-template-columns: 1fr;
   }
 
   .metric-grid {
@@ -962,6 +1138,21 @@ h2 {
 
   .main-content {
     padding: 32px 20px 48px;
+  }
+
+  .outlook-page {
+    padding: 32px 20px 48px;
+  }
+
+  .outlook-summary,
+  .outlook-horizon-heading {
+    display: block;
+  }
+
+  .outlook-summary .muted,
+  .outlook-status {
+    display: inline-block;
+    margin-top: 12px;
   }
 
   .topbar,

@@ -45,4 +45,27 @@ describe("dashboard API client", () => {
 
     await expect(apiClient.getLatestBrief()).rejects.toThrow("No daily brief has been published.");
   });
+
+  it("requests the latest scenario outlook for an encoded asset id", async () => {
+    const outlook = { asset_id: "asset/with space" };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => outlook,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(apiClient.getLatestScenarioOutlook("asset/with space")).resolves.toEqual(outlook);
+
+    const requestUrl = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(requestUrl.pathname).toBe("/api/v1/outlooks/latest");
+    expect(requestUrl.searchParams.get("asset_id")).toBe("asset/with space");
+  });
+
+  it("keeps a missing scenario outlook as an explicit unavailable result", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ status: 404, ok: false }));
+
+    await expect(apiClient.getLatestScenarioOutlook()).rejects.toThrow(
+      "No scenario outlook has been generated.",
+    );
+  });
 });

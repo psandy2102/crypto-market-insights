@@ -22,6 +22,7 @@ from crypto_market_insights.dependencies import (
     get_llm_summary_service,
     get_news_repository,
     get_risk_decision_repository,
+    get_scenario_outlook_repository,
     get_universe_repository,
 )
 from crypto_market_insights.health import health_check
@@ -49,6 +50,12 @@ from crypto_market_insights.risk_gates import (
     RiskGatePolicy,
 )
 from crypto_market_insights.risk_storage import RiskDecisionRepository
+from crypto_market_insights.scenario_storage import ScenarioOutlookRepository
+from crypto_market_insights.scenarios import (
+    ScenarioOutlook,
+    ScenarioOutlookGenerator,
+    ScenarioOutlookInput,
+)
 from crypto_market_insights.universe_storage import UniverseRepository
 
 app = FastAPI(title="Crypto Market Insights API")
@@ -559,6 +566,41 @@ def get_daily_briefs_for_date(
 ) -> list[dict[str, Any]]:
     """Return immutable briefs published for one UTC calendar date."""
     return repository.get_by_date(brief_date)
+
+
+@app.post("/api/v1/outlooks/generate", response_model=ScenarioOutlook)
+def generate_scenario_outlook(
+    inputs: ScenarioOutlookInput,
+    repository: Annotated[
+        ScenarioOutlookRepository,
+        Depends(get_scenario_outlook_repository),
+    ],
+) -> dict[str, Any]:
+    """Generate and persist evidence-gated week, month, and year scenarios."""
+    outlook = ScenarioOutlookGenerator().generate(inputs)
+    outlook_id = repository.publish(outlook)
+    stored = repository.get_by_id(outlook_id)
+    if stored is None:
+        raise HTTPException(status_code=500, detail="Generated outlook could not be reread.")
+    return stored
+
+
+@app.get("/api/v1/outlooks/latest", response_model=ScenarioOutlook)
+def get_latest_scenario_outlook(
+    repository: Annotated[
+        ScenarioOutlookRepository,
+        Depends(get_scenario_outlook_repository),
+    ],
+    asset_id: str | None = None,
+) -> dict[str, Any]:
+    """Return the newest persisted scenario outlook, optionally for one asset."""
+    try:
+        result = repository.get_latest(asset_id=asset_id)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="No scenario outlook is available.")
+    return result
 
 
 def _to_utc(value: datetime) -> datetime:

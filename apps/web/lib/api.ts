@@ -109,6 +109,56 @@ export type DailyBrief = {
   prompt_version: string | null;
 };
 
+export type ScenarioEvidence = {
+  kind: string;
+  description: string;
+  source_ref: string;
+  observed_at: string;
+};
+
+export type ScenarioRange = {
+  low: string;
+  high: string;
+};
+
+export type ScenarioBand = {
+  price_range: ScenarioRange;
+  return_range_pct: ScenarioRange;
+  drivers: ScenarioEvidence[];
+  assumptions: string[];
+  invalidation: string;
+  uncertainty: string;
+};
+
+export type ScenarioHorizon = {
+  horizon: "1w" | "1m" | "1y";
+  status: "AVAILABLE" | "INSUFFICIENT_EVIDENCE";
+  start_price: string | null;
+  as_of: string;
+  evidence: ScenarioEvidence[];
+  broad_market_context: {
+    symbol: string;
+    directional_score: string;
+    observed_at: string;
+  } | null;
+  bull: ScenarioBand | null;
+  base: ScenarioBand | null;
+  bear: ScenarioBand | null;
+  uncertainty_treatment: string;
+  reasons: string[];
+};
+
+export type ScenarioOutlook = {
+  id: string;
+  asset_id: string;
+  asset_symbol: string;
+  as_of: string;
+  generated_at: string;
+  strategy_version: string;
+  input_snapshot: Record<string, unknown>;
+  horizons: ScenarioHorizon[];
+};
+
 export type DataHealthResponse = {
   providers: {
     venue: string;
@@ -169,6 +219,7 @@ export type UniverseResponse = {
 export type ApiClient = {
   getHealth: () => Promise<ApiHealth>;
   getLatestBrief: () => Promise<DailyBrief>;
+  getLatestScenarioOutlook: (assetId?: string) => Promise<ScenarioOutlook>;
   getLatestRiskDecision: (candidateAssetId?: string) => Promise<LatestRiskDecisionResponse>;
   getNewsArticles: (limit?: number) => Promise<NewsArticle[]>;
   getNewsHealth: () => Promise<NewsHealthResponse>;
@@ -216,9 +267,22 @@ async function getLatestBrief(): Promise<DailyBrief> {
   return response.json() as Promise<DailyBrief>;
 }
 
+async function getLatestScenarioOutlook(assetId?: string): Promise<ScenarioOutlook> {
+  const params = new URLSearchParams();
+  if (assetId) params.set("asset_id", assetId);
+  const query = params.size > 0 ? `?${params.toString()}` : "";
+  const response = await fetch(`${apiBaseUrl}/api/v1/outlooks/latest${query}`);
+  if (response.status === 404) throw new Error("No scenario outlook has been generated.");
+  if (!response.ok) {
+    throw new Error(`Scenario outlook request failed with status ${response.status}`);
+  }
+  return response.json() as Promise<ScenarioOutlook>;
+}
+
 export const apiClient: ApiClient = {
   getHealth,
   getLatestBrief,
+  getLatestScenarioOutlook,
   getLatestRiskDecision,
   getNewsArticles: async (limit = 50) => {
     const response = await fetch(`${apiBaseUrl}/api/v1/news/articles?limit=${limit}`);
