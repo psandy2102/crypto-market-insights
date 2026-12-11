@@ -405,8 +405,11 @@ def test_repository_persists_effective_membership_and_rank_component_values() ->
 
     run_id = repository.persist(selection, ranking)
     stored = repository.get_latest(venue="kraken")
+    stored_by_id = repository.get_by_id(run_id)
 
     assert stored is not None
+    assert stored_by_id is not None
+    assert stored_by_id == stored
     assert str(stored["run"]["id"]) == str(run_id)
     assert stored["run"]["universe_version"] == "universe-v1"
     assert stored["run"]["ranking_strategy_version"] == RANKING_STRATEGY_VERSION

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { navigationItems } from "@/lib/navigation";
+import PerformancePage from "../performance";
 import ScenarioOutlookPage from "../scenario-outlook";
 
 type SectionPageProps = {
@@ -50,6 +51,9 @@ export default async function SectionPage({ params }: SectionPageProps) {
 
   if (section === "outlook") {
     return <ScenarioOutlookPage />;
+  }
+  if (section === "performance") {
+    return <PerformancePage />;
   }
 
   return (

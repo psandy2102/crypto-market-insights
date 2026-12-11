@@ -351,6 +351,45 @@ outlook, optionally filtered with `asset_id`. The `/outlook` page displays the l
 result with each horizon's evidence, BTC context, assumptions, invalidation, uncertainty, and
 explicit insufficient-evidence state.
 
+### Historical performance ledger
+
+`POST /api/v1/performance/snapshots` captures a persisted daily brief before its holding window
+ends. The ledger reads the brief, its deterministic input snapshot, and the exact referenced
+universe run (rankings and membership) from storage, then stores immutable copies with the chosen
+bar interval, holding period, execution delay, and per-side fee, spread, and slippage assumptions.
+Snapshots cannot be backfilled after their configured outcome window. The same brief and cost
+policy cannot be captured twice; a different explicit policy creates a separate call.
+
+For example, capture a brief with an explicit one-hour bar, 24-hour holding period, five-minute
+execution delay, and per-side cost assumptions:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/performance/snapshots `
+  -ContentType "application/json" `
+  -Body '{"brief_id":"<persisted-brief-uuid>","interval":"1h","holding_period_hours":24,"execution_delay_minutes":5,"fee_bps":"10","spread_bps":"5","slippage_bps":"8"}'
+```
+
+`GET /api/v1/performance/snapshots?asset_id=...` returns the immutable stored input, brief, and
+universe snapshots for audit.
+
+Supported intervals are `1h`, `4h`, and `1d`; holding periods are 1 hour through 1 year. Forward
+fills use the first complete candle open at or after the configured delay, and exits use the first
+complete candle close at or beyond the holding period. Calls with a `NO_TRADE` decision have zero
+strategy exposure and still count toward abstention; the baseline is long buy-and-hold from the
+same simulated fill. Fees, spread, and slippage are charged on both sides. Since brief setup trigger
+text is not machine-executable, this is a delayed directional-bar simulation, not a reconstruction
+of conditional entry-zone triggers.
+
+`POST /api/v1/performance/evaluate` evaluates matured snapshots against candles that are complete
+and recorded by the evaluation time. Gapped or incomplete outcomes are excluded from return
+metrics and retained as `INSUFFICIENT_DATA`; open horizons remain pending. `GET /api/v1/performance/report`
+returns expectancy after costs, buy-and-hold comparison, favourable and
+adverse excursions, close-to-close drawdown, outcome coverage, abstention, and the 100 latest
+per-call outcomes. Aggregate metrics include the full captured call history.
+The performance page shows the number of completed outcomes and warns that expectancy is
+insufficiently sampled until at least 30 directional trade outcomes are available. Estimates are
+historical simulations, not guarantees or investment advice.
+
 ### Dashboard data and candle chart
 
 The overview reads the latest brief, matching universe score breakdown, stored candles, candle

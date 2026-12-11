@@ -1089,6 +1089,187 @@ h2 {
   color: #8e3f39;
 }
 
+.performance-page {
+  margin: 0 auto;
+  max-width: 1440px;
+  padding: 48px 56px 64px;
+}
+
+.performance-page > h1 {
+  margin-bottom: 14px;
+}
+
+.performance-page > .text-link {
+  display: inline-block;
+  margin-top: 24px;
+}
+
+.performance-toolbar {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin: 28px 0 16px;
+}
+
+.performance-toolbar button {
+  background: var(--accent);
+  border: 0;
+  border-radius: 7px;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 11px 15px;
+}
+
+.performance-toolbar button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.performance-sample,
+.performance-warning,
+.performance-empty,
+.performance-method,
+.performance-results,
+.performance-metric {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.performance-sample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 16px;
+}
+
+.performance-sample strong {
+  color: var(--accent);
+}
+
+.performance-sample span {
+  color: var(--muted);
+}
+
+.performance-sample strong,
+.performance-sample span {
+  font-size: 12px;
+}
+
+.performance-warning,
+.performance-empty,
+.performance-message {
+  background: #fff7eb;
+  color: #825416;
+  line-height: 1.6;
+  margin: 16px 0;
+  padding: 16px;
+}
+
+.performance-warning p,
+.performance-empty p {
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.performance-empty code {
+  overflow-wrap: anywhere;
+}
+
+.performance-message.error-state {
+  background: #fff5f3;
+  color: #8e3f39;
+}
+
+.performance-metric-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 18px 0;
+}
+
+.performance-metric {
+  min-width: 0;
+  padding: 17px;
+}
+
+.performance-metric p {
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+
+.performance-metric strong {
+  display: block;
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+
+.performance-metric span {
+  color: var(--muted);
+  display: block;
+  font-size: 10px;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+
+.performance-method,
+.performance-results {
+  margin-top: 16px;
+  padding: 20px;
+}
+
+.performance-method h2,
+.performance-results h2 {
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+.performance-method p,
+.performance-method li {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.performance-method p {
+  margin-bottom: 8px;
+}
+
+.performance-method ul {
+  margin-bottom: 0;
+  padding-left: 18px;
+}
+
+.performance-table-wrap {
+  overflow-x: auto;
+}
+
+.performance-table-wrap table {
+  border-collapse: collapse;
+  font-size: 11px;
+  min-width: 760px;
+  text-align: left;
+  width: 100%;
+}
+
+.performance-table-wrap th,
+.performance-table-wrap td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 8px;
+  vertical-align: top;
+}
+
+.performance-table-wrap th {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
 @media (max-width: 1000px) {
   .card-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1096,6 +1277,10 @@ h2 {
 
   .outlook-scenario-grid {
     grid-template-columns: 1fr;
+  }
+
+  .performance-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .metric-grid {
@@ -1142,6 +1327,20 @@ h2 {
 
   .outlook-page {
     padding: 32px 20px 48px;
+  }
+
+  .performance-page {
+    padding: 32px 20px 48px;
+  }
+
+  .performance-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .performance-metric-grid {
+    grid-template-columns: 1fr;
   }
 
   .outlook-summary,

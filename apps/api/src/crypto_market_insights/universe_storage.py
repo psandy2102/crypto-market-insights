@@ -239,36 +239,50 @@ class UniverseRepository:
             run = connection.execute(run_query.limit(1)).mappings().first()
             if run is None:
                 return None
-            run_id = run["id"]
-            run_data = _normalize_row(dict(run))
-            run_data["ranking_weights"] = {
-                key: Decimal(value) for key, value in run_data["ranking_weights"].items()
-            }
-            candidates = connection.execute(
-                select(universe_memberships)
-                .where(universe_memberships.c.run_id == run_id)
-                .order_by(
-                    universe_memberships.c.selection_rank.is_(None),
-                    universe_memberships.c.selection_rank,
-                    universe_memberships.c.provider_asset_id,
-                )
-            ).mappings()
-            rankings = connection.execute(
-                select(universe_rankings)
-                .where(universe_rankings.c.run_id == run_id)
-                .order_by(universe_rankings.c.rank.is_(None), universe_rankings.c.rank)
-            ).mappings()
-            ranking_rows = [_normalize_row(dict(row)) for row in rankings]
-            for row in ranking_rows:
-                if row["component_scores"] is not None:
-                    row["component_scores"] = {
-                        key: Decimal(value) for key, value in row["component_scores"].items()
-                    }
-            return {
-                "run": run_data,
-                "candidates": [_normalize_row(dict(row)) for row in candidates],
-                "rankings": ranking_rows,
-            }
+            return self._read_snapshot(connection, run)
+
+    def get_by_id(self, run_id: uuid.UUID) -> dict[str, Any] | None:
+        """Return one immutable universe snapshot by its run identifier."""
+        with self._engine.connect() as connection:
+            run = (
+                connection.execute(select(universe_runs).where(universe_runs.c.id == run_id))
+                .mappings()
+                .first()
+            )
+            return self._read_snapshot(connection, run) if run is not None else None
+
+    @staticmethod
+    def _read_snapshot(connection: Any, run: Any) -> dict[str, Any]:
+        run_id = run["id"]
+        run_data = _normalize_row(dict(run))
+        run_data["ranking_weights"] = {
+            key: Decimal(value) for key, value in run_data["ranking_weights"].items()
+        }
+        candidates = connection.execute(
+            select(universe_memberships)
+            .where(universe_memberships.c.run_id == run_id)
+            .order_by(
+                universe_memberships.c.selection_rank.is_(None),
+                universe_memberships.c.selection_rank,
+                universe_memberships.c.provider_asset_id,
+            )
+        ).mappings()
+        rankings = connection.execute(
+            select(universe_rankings)
+            .where(universe_rankings.c.run_id == run_id)
+            .order_by(universe_rankings.c.rank.is_(None), universe_rankings.c.rank)
+        ).mappings()
+        ranking_rows = [_normalize_row(dict(row)) for row in rankings]
+        for row in ranking_rows:
+            if row["component_scores"] is not None:
+                row["component_scores"] = {
+                    key: Decimal(value) for key, value in row["component_scores"].items()
+                }
+        return {
+            "run": run_data,
+            "candidates": [_normalize_row(dict(row)) for row in candidates],
+            "rankings": ranking_rows,
+        }
 
 
 def _json_decimal(values: dict[str, Any]) -> dict[str, Any]:

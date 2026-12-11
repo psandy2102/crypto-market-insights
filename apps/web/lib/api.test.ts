@@ -68,4 +68,23 @@ describe("dashboard API client", () => {
       "No scenario outlook has been generated.",
     );
   });
+
+  it("requests performance reports and evaluates matured calls with POST", async () => {
+    const report = { sample_size: 0 };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => report })
+      .mockResolvedValueOnce({ ok: true, json: async () => report });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(apiClient.getPerformanceReport()).resolves.toEqual(report);
+    await expect(apiClient.evaluatePerformance()).resolves.toEqual(report);
+
+    expect(new URL(fetchMock.mock.calls[0][0] as string).pathname).toBe(
+      "/api/v1/performance/report",
+    );
+    expect(fetchMock.mock.calls[1]).toEqual([
+      "http://localhost:8000/api/v1/performance/evaluate",
+      { method: "POST" },
+    ]);
+  });
 });
