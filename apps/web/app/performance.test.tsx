@@ -7,6 +7,8 @@ import PerformancePage from "./performance";
 const apiMocks = vi.hoisted(() => ({
   getPerformanceReport: vi.fn(),
   evaluatePerformance: vi.fn(),
+  getLatestWalkForwardReport: vi.fn(),
+  runWalkForwardBacktest: vi.fn(),
 }));
 
 vi.mock("@/lib/api", () => ({ apiClient: apiMocks }));
@@ -51,6 +53,9 @@ async function renderPage(): Promise<{ container: HTMLDivElement; unmount: () =>
 beforeEach(() => {
   vi.clearAllMocks();
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  apiMocks.getLatestWalkForwardReport.mockRejectedValue(
+    new Error("No walk-forward report is available."),
+  );
 });
 
 afterEach(() => {
@@ -68,6 +73,7 @@ describe("historical performance page", () => {
       expect(view.container.textContent).toContain("+0.75%");
       expect(view.container.textContent).toContain("Insufficient sample");
       expect(view.container.textContent).toContain("30 completed trade outcomes");
+      expect(view.container.textContent).toContain("No backtest report exists yet");
     } finally {
       await view.unmount();
     }
@@ -79,6 +85,39 @@ describe("historical performance page", () => {
     try {
       expect(view.container.textContent).toContain("No evaluated calls yet");
       expect(view.container.textContent).toContain("POST /api/v1/performance/snapshots");
+    } finally {
+      await view.unmount();
+    }
+  });
+
+  it("runs a walk-forward backtest from the performance page", async () => {
+    apiMocks.getPerformanceReport.mockResolvedValue(report);
+    apiMocks.runWalkForwardBacktest.mockResolvedValue({
+      folds: [],
+      calibration: [],
+      total_calls: 0,
+      eligible_test_trades: 0,
+      insufficient_sample: true,
+      limitations: [],
+      test_coverage_pct: null,
+      test_no_trade_frequency_pct: null,
+      test_expectancy_after_costs_pct: null,
+      test_btc_buy_hold_expectancy_pct: null,
+      test_equal_weight_watchlist_expectancy_pct: null,
+      test_simple_trend_expectancy_pct: null,
+    });
+    const view = await renderPage();
+    try {
+      const button = [...view.container.querySelectorAll("button")].find((item) =>
+        item.textContent?.includes("Run backtest"),
+      );
+      expect(button).toBeDefined();
+      await act(async () => {
+        button?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(apiMocks.runWalkForwardBacktest).toHaveBeenCalledOnce();
+      expect(view.container.textContent).toContain("0 folds");
     } finally {
       await view.unmount();
     }

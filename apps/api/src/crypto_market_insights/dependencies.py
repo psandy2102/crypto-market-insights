@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from crypto_market_insights.backtest_storage import WalkForwardRepository
 from crypto_market_insights.brief_storage import BriefRepository
 from crypto_market_insights.candle_storage import CandleRepository, create_database_engine
 from crypto_market_insights.config import get_settings
@@ -85,4 +86,14 @@ def get_performance_repository() -> PerformanceRepository:
     return PerformanceRepository(
         create_database_engine(settings.database_url),
         get_universe_repository(),
+    )
+
+
+@lru_cache
+def get_walk_forward_repository() -> WalkForwardRepository:
+    """Return the process-wide append-only walk-forward backtest repository."""
+    settings = get_settings()
+    return WalkForwardRepository(
+        create_database_engine(settings.database_url),
+        get_performance_repository(),
     )

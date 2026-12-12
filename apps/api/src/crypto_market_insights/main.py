@@ -8,6 +8,8 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from crypto_market_insights.backtest_storage import WalkForwardRepository
+from crypto_market_insights.backtesting import WalkForwardReport, WalkForwardRequest
 from crypto_market_insights.brief_storage import BriefRepository
 from crypto_market_insights.candle_ingestion import (
     CandleIngestionError,
@@ -25,6 +27,7 @@ from crypto_market_insights.dependencies import (
     get_risk_decision_repository,
     get_scenario_outlook_repository,
     get_universe_repository,
+    get_walk_forward_repository,
 )
 from crypto_market_insights.health import health_check
 from crypto_market_insights.kraken import (
@@ -656,6 +659,35 @@ def get_performance_report(
 ) -> PerformanceReport:
     """Return persisted performance outcomes and explicit sample limitations."""
     return repository.get_report()
+
+
+@app.post("/api/v1/backtests/walk-forward", response_model=WalkForwardReport)
+def run_walk_forward_backtest(
+    request: WalkForwardRequest,
+    repository: Annotated[
+        WalkForwardRepository,
+        Depends(get_walk_forward_repository),
+    ],
+) -> WalkForwardReport:
+    """Run and persist chronological train/validation/test folds."""
+    try:
+        return repository.run(request)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.get("/api/v1/backtests/walk-forward/latest", response_model=WalkForwardReport)
+def get_latest_walk_forward_backtest(
+    repository: Annotated[
+        WalkForwardRepository,
+        Depends(get_walk_forward_repository),
+    ],
+) -> dict[str, Any]:
+    """Return the latest persisted walk-forward report."""
+    result = repository.get_latest()
+    if result is None:
+        raise HTTPException(status_code=404, detail="No walk-forward backtest is available.")
+    return result["report_snapshot"]
 
 
 def _to_utc(value: datetime) -> datetime:

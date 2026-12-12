@@ -29,6 +29,7 @@ def test_candle_ingestion_migration_renders_constraints() -> None:
         "CREATE TABLE scenario_outlooks",
         "CREATE TABLE performance_calls",
         "CREATE TABLE performance_evaluations",
+        "CREATE TABLE walk_forward_runs",
         "risk_decisions_outcome_check",
         "risk_decisions_consistency_check",
         "asset_types JSONB NOT NULL",
@@ -41,6 +42,7 @@ def test_candle_ingestion_migration_renders_constraints() -> None:
         "performance_calls_capture_unique",
         "performance_evaluations_call_time_idx",
         "performance_evaluations_call_fk",
+        "walk_forward_runs_generated_idx",
         "candles_unique_key",
         "CREATE UNIQUE INDEX candles_unique_key ON candles "
         "(venue, venue_pair, interval, open_time)",

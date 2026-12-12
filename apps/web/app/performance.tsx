@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiClient, type PerformanceReport } from "@/lib/api";
+import WalkForwardPanel from "./walk-forward-panel";
 
 function percentage(value: string | null): string {
   if (value === null) return "Unavailable";
@@ -185,6 +186,7 @@ export default function PerformancePage() {
           )}
         </>
       ) : null}
+      {!loading && <WalkForwardPanel />}
       <Link href="/" className="text-link">← Back to overview</Link>
     </main>
   );
