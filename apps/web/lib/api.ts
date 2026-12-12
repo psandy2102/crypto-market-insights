@@ -159,6 +159,57 @@ export type ScenarioOutlook = {
   horizons: ScenarioHorizon[];
 };
 
+export type PerformanceEvaluation = {
+  id: string;
+  call_id: string;
+  asset_id?: string;
+  asset_symbol?: string;
+  decision?: "COIN_OF_THE_DAY" | "NO_TRADE";
+  bias?: "long" | "short" | "neutral";
+  strategy_version?: string;
+  recorded_at?: string;
+  status: "COMPLETE" | "INSUFFICIENT_DATA";
+  evaluated_at: string;
+  entry_at: string | null;
+  exit_at: string | null;
+  entry_price: string | null;
+  exit_price: string | null;
+  actual_entry_delay_minutes: string | null;
+  actual_exit_delay_minutes: string | null;
+  strategy_gross_return_pct: string | null;
+  strategy_net_return_pct: string | null;
+  baseline_buy_hold_net_return_pct: string | null;
+  fee_cost_pct: string | null;
+  spread_cost_pct: string | null;
+  slippage_cost_pct: string | null;
+  maximum_favourable_excursion_pct: string | null;
+  maximum_adverse_excursion_pct: string | null;
+  maximum_drawdown_pct: string | null;
+  candle_count: number;
+  candle_snapshot: Record<string, unknown>[];
+  reason: string | null;
+};
+
+export type PerformanceReport = {
+  generated_at: string;
+  sample_size: number;
+  trade_sample_size: number;
+  pending_count: number;
+  insufficient_data_count: number;
+  abstention_count: number;
+  outcome_coverage_pct: string | null;
+  abstention_pct: string | null;
+  expectancy_after_costs_pct: string | null;
+  baseline_buy_hold_after_costs_pct: string | null;
+  average_favourable_excursion_pct: string | null;
+  average_adverse_excursion_pct: string | null;
+  worst_drawdown_pct: string | null;
+  minimum_sample_size: number;
+  insufficient_sample: boolean;
+  limitations: string[];
+  evaluations: PerformanceEvaluation[];
+};
+
 export type DataHealthResponse = {
   providers: {
     venue: string;
@@ -220,6 +271,8 @@ export type ApiClient = {
   getHealth: () => Promise<ApiHealth>;
   getLatestBrief: () => Promise<DailyBrief>;
   getLatestScenarioOutlook: (assetId?: string) => Promise<ScenarioOutlook>;
+  getPerformanceReport: () => Promise<PerformanceReport>;
+  evaluatePerformance: () => Promise<PerformanceReport>;
   getLatestRiskDecision: (candidateAssetId?: string) => Promise<LatestRiskDecisionResponse>;
   getNewsArticles: (limit?: number) => Promise<NewsArticle[]>;
   getNewsHealth: () => Promise<NewsHealthResponse>;
@@ -279,10 +332,28 @@ async function getLatestScenarioOutlook(assetId?: string): Promise<ScenarioOutlo
   return response.json() as Promise<ScenarioOutlook>;
 }
 
+async function getPerformanceReport(): Promise<PerformanceReport> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/performance/report`);
+  if (!response.ok) {
+    throw new Error(`Performance report request failed with status ${response.status}`);
+  }
+  return response.json() as Promise<PerformanceReport>;
+}
+
+async function evaluatePerformance(): Promise<PerformanceReport> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/performance/evaluate`, { method: "POST" });
+  if (!response.ok) {
+    throw new Error(`Performance evaluation request failed with status ${response.status}`);
+  }
+  return response.json() as Promise<PerformanceReport>;
+}
+
 export const apiClient: ApiClient = {
   getHealth,
   getLatestBrief,
   getLatestScenarioOutlook,
+  getPerformanceReport,
+  evaluatePerformance,
   getLatestRiskDecision,
   getNewsArticles: async (limit = 50) => {
     const response = await fetch(`${apiBaseUrl}/api/v1/news/articles?limit=${limit}`);

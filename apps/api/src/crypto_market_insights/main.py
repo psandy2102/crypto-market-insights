@@ -21,6 +21,7 @@ from crypto_market_insights.dependencies import (
     get_candle_repository,
     get_llm_summary_service,
     get_news_repository,
+    get_performance_repository,
     get_risk_decision_repository,
     get_scenario_outlook_repository,
     get_universe_repository,
@@ -44,6 +45,12 @@ from crypto_market_insights.news import (
     parse_feed_configuration,
 )
 from crypto_market_insights.news_storage import NewsRepository
+from crypto_market_insights.performance import (
+    PerformanceCall,
+    PerformanceCaptureRequest,
+    PerformanceReport,
+)
+from crypto_market_insights.performance_storage import PerformanceRepository
 from crypto_market_insights.risk_gates import (
     RiskGateEvaluator,
     RiskGateInput,
@@ -601,6 +608,54 @@ def get_latest_scenario_outlook(
     if result is None:
         raise HTTPException(status_code=404, detail="No scenario outlook is available.")
     return result
+
+
+@app.post("/api/v1/performance/snapshots", response_model=PerformanceCall)
+def capture_performance_snapshot(
+    request: PerformanceCaptureRequest,
+    brief_repository: Annotated[BriefRepository, Depends(get_brief_repository)],
+    repository: Annotated[PerformanceRepository, Depends(get_performance_repository)],
+) -> dict[str, Any]:
+    """Freeze a persisted brief and its source snapshots before its outcome window ends."""
+    brief = brief_repository.get_by_id(request.brief_id)
+    if brief is None:
+        raise HTTPException(status_code=404, detail="The referenced daily brief is unavailable.")
+    try:
+        call = repository.capture(brief, request)
+    except ValueError as error:
+        status_code = 409 if "already has a snapshot" in str(error) else 422
+        raise HTTPException(status_code=status_code, detail=str(error)) from error
+    return call.model_dump(mode="python")
+
+
+@app.get("/api/v1/performance/snapshots", response_model=list[PerformanceCall])
+def get_performance_snapshots(
+    repository: Annotated[PerformanceRepository, Depends(get_performance_repository)],
+    asset_id: str | None = None,
+    limit: int = 100,
+) -> list[PerformanceCall]:
+    """Return immutable captured calls with their as-known input and universe snapshots."""
+    try:
+        return repository.get_calls(asset_id=asset_id, limit=limit)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.post("/api/v1/performance/evaluate", response_model=PerformanceReport)
+def evaluate_performance(
+    repository: Annotated[PerformanceRepository, Depends(get_performance_repository)],
+) -> PerformanceReport:
+    """Evaluate matured calls from complete candles recorded by the evaluation time."""
+    repository.evaluate_pending()
+    return repository.get_report()
+
+
+@app.get("/api/v1/performance/report", response_model=PerformanceReport)
+def get_performance_report(
+    repository: Annotated[PerformanceRepository, Depends(get_performance_repository)],
+) -> PerformanceReport:
+    """Return persisted performance outcomes and explicit sample limitations."""
+    return repository.get_report()
 
 
 def _to_utc(value: datetime) -> datetime:
