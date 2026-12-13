@@ -1270,6 +1270,104 @@ h2 {
   text-transform: uppercase;
 }
 
+.walk-forward-panel {
+  background: #f0f7f2;
+  border: 1px solid #cfe0d4;
+  border-radius: 12px;
+  margin-top: 24px;
+  padding: 22px;
+}
+
+.walk-forward-header {
+  align-items: flex-start;
+  display: flex;
+  justify-content: space-between;
+}
+
+.walk-forward-header h2 {
+  font-size: 20px;
+}
+
+.walk-forward-header button {
+  background: #10211c;
+  border: 0;
+  border-radius: 7px;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 11px 15px;
+}
+
+.walk-forward-header button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.walk-forward-summary {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 20px 0 12px;
+}
+
+.walk-forward-summary strong {
+  color: #825416;
+}
+
+.walk-forward-fold {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-top: 14px;
+  padding: 16px;
+}
+
+.walk-forward-fold h3,
+.walk-forward-calibration h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.walk-forward-periods {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+
+.walk-forward-period {
+  background: #f7faf7;
+  border-radius: 7px;
+  display: grid;
+  font-size: 10px;
+  gap: 6px;
+  line-height: 1.5;
+  min-width: 0;
+  padding: 11px;
+}
+
+.walk-forward-period span {
+  color: var(--muted);
+}
+
+.walk-forward-period strong {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.walk-forward-calibration {
+  margin-top: 20px;
+}
+
+.walk-forward-limitations {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 16px 0 0;
+  padding-left: 18px;
+}
+
 @media (max-width: 1000px) {
   .card-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1281,6 +1379,10 @@ h2 {
 
   .performance-metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .walk-forward-periods {
+    grid-template-columns: 1fr;
   }
 
   .metric-grid {
@@ -1337,6 +1439,14 @@ h2 {
     align-items: flex-start;
     flex-direction: column;
     gap: 12px;
+  }
+
+  .walk-forward-header {
+    display: block;
+  }
+
+  .walk-forward-header button {
+    margin: 12px 0;
   }
 
   .performance-metric-grid {

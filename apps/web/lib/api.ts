@@ -210,6 +210,71 @@ export type PerformanceReport = {
   evaluations: PerformanceEvaluation[];
 };
 
+export type BacktestPeriodMetrics = {
+  start: string;
+  end: string;
+  calls: number;
+  matured_calls: number;
+  trade_calls: number;
+  executed_trades: number;
+  no_trade_calls: number;
+  filtered_calls: number;
+  coverage_pct: string | null;
+  no_trade_frequency_pct: string | null;
+  expectancy_after_costs_pct: string | null;
+  directional_accuracy_pct: string | null;
+};
+
+export type BacktestCalibrationBucket = {
+  score_range: string;
+  sample_size: number;
+  mean_score_pct: string;
+  directional_accuracy_pct: string;
+  limitations: string[];
+};
+
+export type WalkForwardFold = {
+  fold: number;
+  train: BacktestPeriodMetrics;
+  validation: BacktestPeriodMetrics;
+  test: BacktestPeriodMetrics;
+  selected_score_threshold: string;
+  threshold_tuning: string;
+  calibration: BacktestCalibrationBucket[];
+  cost_sensitivity: {
+    base_cost_expectancy_pct: string | null;
+    double_cost_expectancy_pct: string | null;
+    triple_cost_expectancy_pct: string | null;
+  };
+  benchmarks: {
+    btc_buy_hold_expectancy_pct: string | null;
+    btc_buy_hold_coverage: number;
+    equal_weight_watchlist_expectancy_pct: string | null;
+    equal_weight_watchlist_coverage: number;
+    simple_trend_expectancy_pct: string | null;
+    simple_trend_coverage: number;
+  };
+};
+
+export type WalkForwardReport = {
+  id: string;
+  generated_at: string;
+  strategy_version: string;
+  total_calls: number;
+  complete_outcomes: number;
+  eligible_test_trades: number;
+  folds: WalkForwardFold[];
+  test_expectancy_after_costs_pct: string | null;
+  test_btc_buy_hold_expectancy_pct: string | null;
+  test_equal_weight_watchlist_expectancy_pct: string | null;
+  test_simple_trend_expectancy_pct: string | null;
+  test_coverage_pct: string | null;
+  test_no_trade_frequency_pct: string | null;
+  calibration: BacktestCalibrationBucket[];
+  insufficient_sample: boolean;
+  limitations: string[];
+};
+
 export type DataHealthResponse = {
   providers: {
     venue: string;
@@ -273,6 +338,8 @@ export type ApiClient = {
   getLatestScenarioOutlook: (assetId?: string) => Promise<ScenarioOutlook>;
   getPerformanceReport: () => Promise<PerformanceReport>;
   evaluatePerformance: () => Promise<PerformanceReport>;
+  getLatestWalkForwardReport: () => Promise<WalkForwardReport>;
+  runWalkForwardBacktest: () => Promise<WalkForwardReport>;
   getLatestRiskDecision: (candidateAssetId?: string) => Promise<LatestRiskDecisionResponse>;
   getNewsArticles: (limit?: number) => Promise<NewsArticle[]>;
   getNewsHealth: () => Promise<NewsHealthResponse>;
@@ -348,12 +415,43 @@ async function evaluatePerformance(): Promise<PerformanceReport> {
   return response.json() as Promise<PerformanceReport>;
 }
 
+async function getLatestWalkForwardReport(): Promise<WalkForwardReport> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/backtests/walk-forward/latest`);
+  if (response.status === 404) throw new Error("No walk-forward report is available.");
+  if (!response.ok) {
+    throw new Error(`Walk-forward report request failed with status ${response.status}`);
+  }
+  return response.json() as Promise<WalkForwardReport>;
+}
+
+async function runWalkForwardBacktest(): Promise<WalkForwardReport> {
+  const response = await fetch(`${apiBaseUrl}/api/v1/backtests/walk-forward`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      train_days: 180,
+      validation_days: 60,
+      test_days: 60,
+      step_days: 60,
+      minimum_validation_trades: 5,
+      btc_venue_pair: "XBT/USD",
+      btc_asset_id: "bitcoin",
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`Walk-forward backtest request failed with status ${response.status}`);
+  }
+  return response.json() as Promise<WalkForwardReport>;
+}
+
 export const apiClient: ApiClient = {
   getHealth,
   getLatestBrief,
   getLatestScenarioOutlook,
   getPerformanceReport,
   evaluatePerformance,
+  getLatestWalkForwardReport,
+  runWalkForwardBacktest,
   getLatestRiskDecision,
   getNewsArticles: async (limit = 50) => {
     const response = await fetch(`${apiBaseUrl}/api/v1/news/articles?limit=${limit}`);

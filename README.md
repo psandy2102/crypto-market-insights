@@ -390,6 +390,34 @@ The performance page shows the number of completed outcomes and warns that expec
 insufficiently sampled until at least 30 directional trade outcomes are available. Estimates are
 historical simulations, not guarantees or investment advice.
 
+### Walk-forward backtesting
+
+`POST /api/v1/backtests/walk-forward` runs expanding chronological folds over captured calls and
+their append-only completed outcome snapshots. The default windows are 180 training days, 60
+validation days, 60 untouched test days, and a 60-day step. A fold reports each date window
+separately and purges calls whose realized exit falls beyond that window. Only completed outcomes
+recorded by `report_as_of` are eligible. Threshold candidates are selected on validation outcomes
+only; the resulting setting is then reported on the disjoint test period.
+
+The test report compares the thresholded daily-brief decisions against BTC buy-and-hold, an
+equal-weight buy-and-hold of every asset selected in the captured point-in-time universe, and a
+20/50 simple-moving-average trend baseline. All use the recorded call's delayed fill and round-trip
+fee, spread, and slippage assumptions; benchmark coverage is reported separately. The trend
+baseline uses only complete bars retrieved no later than the call's signal time. Test outcomes use
+the persisted forward-evaluation candle snapshots. Cost sensitivity re-computes strategy test
+returns at 1x, 2x, and 3x the recorded costs.
+Universe survivorship is limited by the captured point-in-time candidate snapshot; assets not
+represented by that source universe cannot be tested. The equal-weight baseline is omitted unless
+every selected asset has an identifiable market and complete outcome bars.
+
+Empirical directional accuracy is grouped by the point-in-time universe ranking score. Ranking
+scores are not predicted probabilities, so the report explicitly does not claim probability
+calibration. Reports include test coverage, No Trade frequency, calibration buckets, fold-level
+thresholds, benchmark coverage, and small-sample limitations; at least 30 out-of-sample trades are
+required before the report considers the test sample minimally informative.
+`GET /api/v1/backtests/walk-forward/latest` returns the last append-only run. The Performance page
+can start a new backtest and displays test results and the train/validation/test boundaries.
+
 ### Dashboard data and candle chart
 
 The overview reads the latest brief, matching universe score breakdown, stored candles, candle

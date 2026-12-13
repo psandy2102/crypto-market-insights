@@ -87,4 +87,26 @@ describe("dashboard API client", () => {
       { method: "POST" },
     ]);
   });
+
+  it("runs a walk-forward backtest with explicit chronological windows", async () => {
+    const report = { folds: [] };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => report,
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(apiClient.runWalkForwardBacktest()).resolves.toEqual(report);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/backtests/walk-forward",
+      expect.objectContaining({ method: "POST" }),
+    );
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string) as {
+      train_days: number;
+      validation_days: number;
+      test_days: number;
+    };
+    expect(body).toMatchObject({ train_days: 180, validation_days: 60, test_days: 60 });
+  });
 });
